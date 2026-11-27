@@ -1,0 +1,34 @@
+name: Post Quran ayahs
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"   # every 30 minutes
+  workflow_dispatch:          # "Run workflow" button for testing
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quran-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node post.mjs
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+      - name: Save progress
+        run: |
+          git config user.name "quran-bot"
+          git config user.email "quran-bot@users.noreply.github.com"
+          git add state.json
+          git commit -m "Next ayah: $(cat state.json)" || exit 0
+          git push
